@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rollcall — Attendance Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#241F3D;
+    --ink-soft:#6D6480;
+    --paper:#F6F5FC;
+    --card:#FFFFFF;
+    --line:#E8E4F7;
+    --teal:#6C5CE7;
+    --teal-dark:#5847D1;
+    --amber:#F5A623;
+    --red:#F0544B;
+    --blue:#4FC3F7;
+    --grad1:#7C6FF0;
+    --grad2:#4B3FD1;
+    --radius:16px;
+    --shadow: 0 1px 2px rgba(30,20,60,0.04), 0 14px 30px -12px rgba(30,20,60,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    transition:background 0.25s ease, color 0.25s ease;
+  }
+  h1,h2,h3{
+    font-family:'Sora', 'Inter', sans-serif;
+    font-weight:700;
+    margin:0;
+    color:var(--ink);
+  }
+  .app{
+    display:flex;
+    min-height:100vh;
+  }
+
+  /* Sidebar */
+  .sidebar{
+    width:240px;
+    background:linear-gradient(165deg, var(--grad1), var(--grad2));
+    color:#F1EFFC;
+    display:flex;
+    flex-direction:column;
+    padding:26px 0;
+    flex-shrink:0;
+    transition:background 0.25s ease;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 22px 22px 22px;
+    border-bottom:1px solid rgba(255,255,255,0.16);
+    margin-bottom:18px;
+  }
+  .brand-mark{
+    width:34px;
+    height:34px;
+    border-radius:10px;
+    background:rgba(255,255,255,0.18);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+  .brand-text h1{
+    color:#fff;
+    font-size:19px;
+    letter-spacing:0.2px;
+  }
+  .brand-text span{
+    display:block;
+    font-size:11.5px;
+    color:rgba(255,255,255,0.7);
+    margin-top:2px;
+  }
+
+  .theme-switcher{
+    padding:0 22px 20px 22px;
+    border-bottom:1px solid rgba(255,255,255,0.16);
+    margin-bottom:10px;
+  }
+  .theme-switcher label{
+    display:block;
+    font-size:12px;
+    color:rgba(255,255,255,0.65);
+    margin-bottom:10px;
+  }
+  .theme-swatches{
+    display:flex;
+    gap:9px;
+  }
+  .theme-swatch{
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    cursor:pointer;
+    border:2px solid rgba(255,255,255,0.4);
+    padding:0;
+    transition:transform 0.15s ease, border-color 0.15s ease;
+  }
+  .theme-swatch:hover{transform:scale(1.12);}
+  .theme-swatch.active{
+    border-color:#fff;
+    box-shadow:0 0 0 2px rgba(255,255,255,0.3);
+  }
+
+  .nav-item{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    margin:3px 12px;
+    padding:11px 14px;
+    cursor:pointer;
+    font-size:14.5px;
+    font-weight:500;
+    color:rgba(255,255,255,0.78);
+    border-radius:11px;
+    transition:background 0.15s ease, color 0.15s ease;
+  }
+  .nav-item svg{flex-shrink:0; opacity:0.85;}
+  .nav-item:hover{
+    background:rgba(255,255,255,0.12);
+    color:#fff;
+  }
+  .nav-item.active{
+    background:#fff;
+    color:var(--teal-dark);
+  }
+  .nav-item.active svg{opacity:1;}
+
+  /* Main */
+  .main{
+    flex:1;
+    padding:34px 42px;
+    max-width:1120px;
+  }
+  .page-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:26px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .page-header h2{font-size:25px; letter-spacing:-0.3px;}
+  .page-header p{
+    margin:6px 0 0 0;
+    color:var(--ink-soft);
+    font-size:14px;
+  }
+
+  .btn{
+    border:none;
+    border-radius:999px;
+    padding:11px 20px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:inherit;
+    transition:filter 0.15s, transform 0.1s, box-shadow 0.15s;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{
+    background:linear-gradient(135deg, var(--grad1), var(--grad2));
+    color:#fff;
+    box-shadow:0 8px 18px -6px rgba(75,63,209,0.55);
+  }
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-ghost{background:var(--card); color:var(--ink-soft); border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--teal); color:var(--teal-dark);}
+  .btn-danger{background:transparent; color:var(--red); border:1px solid var(--line);}
+  .btn-danger:hover{background:rgba(240,84,75,0.08);}
+
+  /* Cards */
+  .stat-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:28px;
+  }
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    box-shadow:var(--shadow);
+    display:flex;
+    align-items:center;
+    gap:14px;
+    transition:transform 0.15s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+  }
+  .stat-card:hover{transform:translateY(-2px);}
+  .stat-icon{
+    width:42px;
+    height:42px;
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:19px;
+    flex-shrink:0;
+  }
+  .stat-card.total .stat-icon{background:rgba(108,92,231,0.12); }
+  .stat-card.present .stat-icon{background:rgba(108,92,231,0.14);}
+  .stat-card.absent .stat-icon{background:rgba(240,84,75,0.12);}
+  .stat-card.late .stat-icon{background:rgba(245,166,35,0.14);}
+  .stat-card .label{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-bottom:4px;
+  }
+  .stat-card .value{
+    font-size:24px;
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+  }
+  .stat-card.present .value{color:var(--teal-dark);}
+  .stat-card.absent .value{color:var(--red);}
+  .stat-card.late .value{color:var(--amber);}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px;
+    margin-bottom:20px;
+    box-shadow:var(--shadow);
+    transition:background 0.25s ease, border-color 0.25s ease;
+  }
+  .card h3{
+    font-size:16.5px;
+    margin-bottom:16px;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14px;
+  }
+  th{
+    text-align:left;
+    padding:10px 12px;
+    color:var(--ink-soft);
+    font-weight:600;
+    font-size:12px;
+    border-bottom:1px solid var(--line);
+  }
+  td{
+    padding:13px 12px;
+    border-bottom:1px solid var(--line);
+    vertical-align:middle;
+  }
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(108,92,231,0.04);}
+
+  .status-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:5px 13px;
+    border-radius:20px;
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .status-pill::before{
+    content:'';
+    width:7px;height:7px;
+    border-radius:50%;
+    background:currentColor;
+  }
+  .status-pill.Present{background:rgba(108,92,231,0.12); color:var(--teal-dark);}
+  .status-pill.Absent{background:rgba(240,84,75,0.10); color:var(--red);}
+  .status-pill.Late{background:rgba(245,166,35,0.14); color:#A8720F;}
+  .status-pill.Unmarked{background:rgba(109,100,128,0.08); color:var(--ink-soft);}
+
+  .status-btns{display:flex; gap:6px;}
+  .status-btn{
+    border:1px solid var(--line);
+    background:var(--card);
+    border-radius:8px;
+    padding:7px 12px;
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition:background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .status-btn.sel-Present{background:var(--teal); color:#fff; border-color:var(--teal);}
+  .status-btn.sel-Absent{background:var(--red); color:#fff; border-color:var(--red);}
+  .status-btn.sel-Late{background:var(--amber); color:#fff; border-color:var(--amber);}
+
+  input[type=text], input[type=date], select{
+    padding:10px 13px;
+    border:1px solid var(--line);
+    border-radius:9px;
+    font-size:14px;
+    font-family:inherit;
+    color:var(--ink);
+    background:var(--card);
+  }
+  input:focus, select:focus{
+    outline:2px solid var(--teal);
+    outline-offset:1px;
+  }
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+
+  .empty{
+    text-align:center;
+    padding:44px 20px;
+    color:var(--ink-soft);
+  }
+  .empty .big{font-size:34px; margin-bottom:10px;}
+
+  .progress-bar{
+    background:var(--line);
+    border-radius:20px;
+    height:8px;
+    width:120px;
+    overflow:hidden;
+    display:inline-block;
+    vertical-align:middle;
+    margin-right:8px;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--grad1), var(--teal-dark));
+    border-radius:20px;
+  }
+
+  .remove-x{
+    color:var(--red);
+    cursor:pointer;
+    font-size:13px;
+    font-weight:600;
+  }
+
+  @media (max-width:800px){
+    .app{flex-direction:column;}
+    .sidebar{width:100%; flex-direction:row; overflow-x:auto; padding:14px; align-items:center;}
+    .brand{display:none;}
+    .theme-switcher{border-bottom:none; padding:0 14px; border-right:1px solid rgba(255,255,255,0.16); margin-bottom:0;}
+    .nav-item{white-space:nowrap;}
+    .stat-grid{grid-template-columns:repeat(2,1fr);}
+    .main{padding:20px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12.5L10 17L19 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>Rollcall</h1>
+        <span>Attendance Manager</span>
+      </div>
+    </div>
+    <div class="theme-switcher">
+      <label>Theme</label>
+      <div class="theme-swatches" id="theme-swatches"></div>
+    </div>
+    <div class="nav-item active" data-page="dashboard">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" data-page="mark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 6-6"/></svg>
+      Mark Attendance
+    </div>
+    <div class="nav-item" data-page="roster">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Roster
+    </div>
+    <div class="nav-item" data-page="reports">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12.5" y="8" width="3" height="10"/><rect x="18" y="5" width="3" height="13"/></svg>
+      Reports
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h2>Dashboard</h2>
+          <p id="dash-date-label">Today's summary</p>
+        </div>
+        <input type="date" id="dash-date">
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card total">
+          <div class="stat-icon">👥</div>
+          <div><div class="label">Total Students</div><div class="value" id="stat-total">0</div></div>
+        </div>
+        <div class="stat-card present">
+          <div class="stat-icon">✅</div>
+          <div><div class="label">Present</div><div class="value" id="stat-present">0</div></div>
+        </div>
+        <div class="stat-card absent">
+          <div class="stat-icon">✕</div>
+          <div><div class="label">Absent</div><div class="value" id="stat-absent">0</div></div>
+        </div>
+        <div class="stat-card late">
+          <div class="stat-icon">⏰</div>
+          <div><div class="label">Late</div><div class="value" id="stat-late">0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Attendance for selected date</h3>
+        <div id="dash-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- MARK ATTENDANCE -->
+    <div id="page-mark" style="display:none;">
+      <div class="page-header">
+        <div>
+          <h2>Mark Attendance</h2>
+          <p>Tap a status for each student, then save.</p>
+        </div>
+        <input type="date" id="mark-date">
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="mark-search" placeholder="Search student...">
+          <button class="btn btn-ghost" id="mark-all-present">Mark all Present</button>
+        </div>
+        <div id="mark-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- ROSTER -->
+    <div id="page-roster" style="display:none;">
+      <div class="page-header">
+        <div>
+          <h2>Roster</h2>
+          <p>Add or remove students from your class.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Add a student</h3>
+        <div class="toolbar">
+          <input type="text" id="new-name" placeholder="Full name">
+          <input type="text" id="new-id" placeholder="Roll no. / ID (optional)">
+          <button class="btn btn-primary" id="add-student-btn">Add Student</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>All students</h3>
+        <div id="roster-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div id="page-reports" style="display:none;">
+      <div class="page-header">
+        <div>
+          <h2>Reports</h2>
+          <p>Attendance percentage across all recorded dates.</p>
+        </div>
+        <button class="btn btn-ghost" id="export-csv-btn">Export CSV</button>
+      </div>
+
+      <div class="card">
+        <div id="reports-table-wrap"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ---------- In-memory data store ----------
+// Note: data resets on page refresh. Nothing is written to browser storage.
+let students = [
+  { id: 's1', rollNo: '101', name: 'Aarav Sharma' },
+  { id: 's2', rollNo: '102', name: 'Priya Nair' },
+  { id: 's3', rollNo: '103', name: 'Rohan Mehta' },
+  { id: 's4', rollNo: '104', name: 'Sana Khan' }
+];
+
+// attendance[date][studentId] = 'Present' | 'Absent' | 'Late'
+let attendance = {};
+
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().split('T')[0];
+}
+
+let markDate = todayStr();
+let dashDate = todayStr();
+
+// ---------- Themes ----------
+// Theme choice lives in memory only and resets on refresh, same as attendance data.
+const themes = {
+  aurora: {
+    label: 'Aurora', swatch: '#6C5CE7',
+    vars: {
+      '--ink':'#241F3D', '--ink-soft':'#6D6480', '--paper':'#F6F5FC', '--card':'#FFFFFF',
+      '--line':'#E8E4F7', '--teal':'#6C5CE7', '--teal-dark':'#5847D1',
+      '--amber':'#F5A623', '--red':'#F0544B', '--blue':'#4FC3F7',
+      '--grad1':'#7C6FF0', '--grad2':'#4B3FD1'
+    }
+  },
+  midnight: {
+    label: 'Midnight', swatch: '#8B7CF6',
+    vars: {
+      '--ink':'#E8E6F5', '--ink-soft':'#A29CC2', '--paper':'#14101F', '--card':'#1E1A2E',
+      '--line':'#332C4E', '--teal':'#8B7CF6', '--teal-dark':'#6C5CE7',
+      '--amber':'#F5B863', '--red':'#F2867F', '--blue':'#5FD4E8',
+      '--grad1':'#2D2350', '--grad2':'#130E20'
+    }
+  },
+  citrus: {
+    label: 'Citrus', swatch: '#FF8A3D',
+    vars: {
+      '--ink':'#3A2B1A', '--ink-soft':'#8A7358', '--paper':'#FFF8EE', '--card':'#FFFFFF',
+      '--line':'#F5E4C8', '--teal':'#FF8A3D', '--teal-dark':'#E06B1F',
+      '--amber':'#FFC93C', '--red':'#F0544B', '--blue':'#4FC3F7',
+      '--grad1':'#FFA35C', '--grad2':'#C75617'
+    }
+  },
+  meadow: {
+    label: 'Meadow', swatch: '#22B07D',
+    vars: {
+      '--ink':'#1C3328', '--ink-soft':'#5C7A6C', '--paper':'#F2FAF5', '--card':'#FFFFFF',
+      '--line':'#DCEEE2', '--teal':'#22B07D', '--teal-dark':'#188F65',
+      '--amber':'#F5A623', '--red':'#F0544B', '--blue':'#4FC3F7',
+      '--grad1':'#3FCB99', '--grad2':'#167A57'
+    }
+  },
+  rose: {
+    label: 'Rosé', swatch: '#E0468A',
+    vars: {
+      '--ink':'#3A1F30', '--ink-soft':'#8A6B80', '--paper':'#FDF3F8', '--card':'#FFFFFF',
+      '--line':'#F6DEEA', '--teal':'#E0468A', '--teal-dark':'#B8306D',
+      '--amber':'#F5A623', '--red':'#D9483F', '--blue':'#8B7CF6',
+      '--grad1':'#F074AC', '--grad2':'#A32E6E'
+    }
+  }
+};
+let currentTheme = 'aurora';
+
+function applyTheme(name){
+  const theme = themes[name];
+  if(!theme) return;
+  currentTheme = name;
+  Object.entries(theme.vars).forEach(([k,v])=>{
+    document.documentElement.style.setProperty(k, v);
+  });
+  renderThemeSwatches();
+}
+
+function renderThemeSwatches(){
+  const wrap = document.getElementById('theme-swatches');
+  wrap.innerHTML = Object.entries(themes).map(([key, t])=>{
+    return `<button class="theme-swatch ${key===currentTheme ? 'active' : ''}"
+      style="background:${t.swatch}" data-theme="${key}" title="${t.label}"></button>`;
+  }).join('');
+  wrap.querySelectorAll('.theme-swatch').forEach(btn=>{
+    btn.addEventListener('click', ()=> applyTheme(btn.dataset.theme));
+  });
+}
+
+// ---------- Navigation ----------
+const pages = ['dashboard','mark','roster','reports'];
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+    item.classList.add('active');
+    const target = item.dataset.page;
+    pages.forEach(p=>{
+      document.getElementById('page-'+p).style.display = (p===target) ? 'block' : 'none';
+    });
+    renderAll();
+  });
+});
+
+// ---------- Helpers ----------
+function getStatus(date, studentId){
+  return (attendance[date] && attendance[date][studentId]) || 'Unmarked';
+}
+function setStatus(date, studentId, status){
+  if(!attendance[date]) attendance[date] = {};
+  attendance[date][studentId] = status;
+  renderAll();
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[m]));
+}
+
+// ---------- Dashboard ----------
+function renderDashboard(){
+  const dateInput = document.getElementById('dash-date');
+  dateInput.value = dashDate;
+  const label = document.getElementById('dash-date-label');
+  const dObj = new Date(dashDate + 'T00:00:00');
+  label.textContent = dObj.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+
+  let present=0, absent=0, late=0;
+  students.forEach(s=>{
+    const st = getStatus(dashDate, s.id);
+    if(st==='Present') present++;
+    else if(st==='Absent') absent++;
+    else if(st==='Late') late++;
+  });
+
+  document.getElementById('stat-total').textContent = students.length;
+  document.getElementById('stat-present').textContent = present;
+  document.getElementById('stat-absent').textContent = absent;
+  document.getElementById('stat-late').textContent = late;
+
+  const wrap = document.getElementById('dash-table-wrap');
+  if(students.length === 0){
+    wrap.innerHTML = `<div class="empty"><div class="big">📋</div>No students yet. Add some in the Roster tab.</div>`;
+    return;
+  }
+
+  let rows = students.map(s=>{
+    const st = getStatus(dashDate, s.id);
+    return `<tr>
+      <td>${escapeHtml(s.rollNo || '—')}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td><span class="status-pill ${st}">${st}</span></td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Roll No.</th><th>Name</th><th>Status</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+document.getElementById('dash-date').addEventListener('change', e=>{
+  dashDate = e.target.value || todayStr();
+  renderDashboard();
+});
+
+// ---------- Mark Attendance ----------
+function renderMark(){
+  document.getElementById('mark-date').value = markDate;
+  const search = (document.getElementById('mark-search').value || '').toLowerCase();
+  const wrap = document.getElementById('mark-table-wrap');
+
+  const list = students.filter(s => s.name.toLowerCase().includes(search) || (s.rollNo||'').includes(search));
+
+  if(students.length === 0){
+    wrap.innerHTML = `<div class="empty"><div class="big">📋</div>No students yet. Add some in the Roster tab.</div>`;
+    return;
+  }
+  if(list.length === 0){
+    wrap.innerHTML = `<div class="empty">No students match "${escapeHtml(search)}".</div>`;
+    return;
+  }
+
+  let rows = list.map(s=>{
+    const st = getStatus(markDate, s.id);
+    const btn = (status, label) =>
+      `<button class="status-btn ${st===status ? 'sel-'+status : ''}" data-sid="${s.id}" data-status="${status}">${label}</button>`;
+    return `<tr>
+      <td>${escapeHtml(s.rollNo || '—')}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td>
+        <div class="status-btns">
+          ${btn('Present','Present')}
+          ${btn('Late','Late')}
+          ${btn('Absent','Absent')}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Roll No.</th><th>Name</th><th>Mark</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  wrap.querySelectorAll('.status-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      setStatus(markDate, btn.dataset.sid, btn.dataset.status);
+    });
+  });
+}
+
+document.getElementById('mark-date').addEventListener('change', e=>{
+  markDate = e.target.value || todayStr();
+  renderMark();
+});
+document.getElementById('mark-search').addEventListener('input', renderMark);
+document.getElementById('mark-all-present').addEventListener('click', ()=>{
+  students.forEach(s => setStatus(markDate, s.id, 'Present'));
+});
+
+// ---------- Roster ----------
+function renderRoster(){
+  const wrap = document.getElementById('roster-table-wrap');
+  if(students.length === 0){
+    wrap.innerHTML = `<div class="empty"><div class="big">🧑‍🎓</div>No students yet. Add your first one above.</div>`;
+    return;
+  }
+  let rows = students.map(s=>{
+    return `<tr>
+      <td>${escapeHtml(s.rollNo || '—')}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td><span class="remove-x" data-sid="${s.id}">Remove</span></td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Roll No.</th><th>Name</th><th></th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  wrap.querySelectorAll('.remove-x').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const sid = el.dataset.sid;
+      students = students.filter(s => s.id !== sid);
+      Object.keys(attendance).forEach(date => { delete attendance[date][sid]; });
+      renderAll();
+    });
+  });
+}
+
+document.getElementById('add-student-btn').addEventListener('click', ()=>{
+  const nameInput = document.getElementById('new-name');
+  const idInput = document.getElementById('new-id');
+  const name = nameInput.value.trim();
+  const rollNo = idInput.value.trim();
+  if(!name){
+    nameInput.focus();
+    return;
+  }
+  students.push({ id: 's' + Date.now(), rollNo, name });
+  nameInput.value = '';
+  idInput.value = '';
+  renderAll();
+});
+
+// ---------- Reports ----------
+function renderReports(){
+  const wrap = document.getElementById('reports-table-wrap');
+  const dates = Object.keys(attendance).sort();
+
+  if(students.length === 0){
+    wrap.innerHTML = `<div class="empty"><div class="big">📊</div>No students yet. Add some in the Roster tab.</div>`;
+    return;
+  }
+  if(dates.length === 0){
+    wrap.innerHTML = `<div class="empty"><div class="big">📊</div>No attendance recorded yet. Mark some attendance first.</div>`;
+    return;
+  }
+
+  let rows = students.map(s=>{
+    let present=0, marked=0;
+    dates.forEach(date=>{
+      const st = attendance[date][s.id];
+      if(st){
+        marked++;
+        if(st==='Present' || st==='Late') present++;
+      }
+    });
+    const pct = marked > 0 ? Math.round((present/marked)*100) : 0;
+    return `<tr>
+      <td>${escapeHtml(s.rollNo || '—')}</td>
+      <td>${escapeHtml(s.name)}</td>
+      <td>${marked}</td>
+      <td>
+        <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        ${pct}%
+      </td>
+    </tr>`;
+  }).join('');
+
+  wrap.innerHTML = `<table>
+    <thead><tr><th>Roll No.</th><th>Name</th><th>Days Recorded</th><th>Attendance %</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+document.getElementById('export-csv-btn').addEventListener('click', ()=>{
+  const dates = Object.keys(attendance).sort();
+  if(dates.length === 0 || students.length === 0){
+    alert('No attendance data to export yet.');
+    return;
+  }
+  let csv = 'Roll No,Name,' + dates.join(',') + '\n';
+  students.forEach(s=>{
+    const row = [s.rollNo || '', s.name, ...dates.map(d => (attendance[d][s.id] || 'Unmarked'))];
+    csv += row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + '\n';
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'attendance_export.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// ---------- Render all ----------
+function renderAll(){
+  renderDashboard();
+  renderMark();
+  renderRoster();
+  renderReports();
+}
+
+applyTheme(currentTheme);
+renderAll();
+</script>
+
+</body>
+</html>
